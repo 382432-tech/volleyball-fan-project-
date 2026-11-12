@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { notFound } from 'next/navigation'
 import { getPlayerById } from '@/lib/supabase/queries'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { mockPlayers } from '@/data/mockPlayers'
 import type { Player } from '@/types/database'
 
@@ -14,6 +15,18 @@ export default function PlayerDetailPage({ params }: { params: { id: string } })
 
   useEffect(() => {
     const fetchPlayer = async () => {
+      if (!isSupabaseConfigured) {
+        const mockPlayer = mockPlayers.find(p => p.id === params.id)
+        if (mockPlayer) {
+          setPlayer(mockPlayer)
+          setError('Showing sample player data. Configure Supabase to load live data.')
+        } else {
+          notFound()
+        }
+        setLoading(false)
+        return
+      }
+
       try {
         const data = await getPlayerById(params.id)
         if (data) {

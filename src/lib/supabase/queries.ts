@@ -3,6 +3,8 @@ import type { Player, Lineup } from '@/types/database'
 
 // Fetch all players
 export async function getPlayers(): Promise<Player[]> {
+  if (!supabase) return []
+
   const { data, error } = await supabase
     .from('players')
     .select('*')
@@ -17,6 +19,8 @@ export async function getPlayers(): Promise<Player[]> {
 
 // Fetch a single player by ID
 export async function getPlayerById(id: string): Promise<Player | null> {
+  if (!supabase) return null
+
   const { data, error } = await supabase
     .from('players')
     .select('*')
@@ -32,6 +36,8 @@ export async function getPlayerById(id: string): Promise<Player | null> {
 
 // Fetch lineups for current user
 export async function getLineups(userId: string): Promise<Lineup[]> {
+  if (!supabase) return []
+
   const { data, error } = await supabase
     .from('lineups')
     .select('*')
@@ -47,6 +53,8 @@ export async function getLineups(userId: string): Promise<Lineup[]> {
 
 // Create a new lineup
 export async function createLineup(lineup: Omit<Lineup, 'id' | 'created_at' | 'updated_at'>): Promise<Lineup | null> {
+  if (!supabase) return null
+
   const { data, error } = await supabase
     .from('lineups')
     .insert([lineup])
@@ -62,6 +70,8 @@ export async function createLineup(lineup: Omit<Lineup, 'id' | 'created_at' | 'u
 
 // Update a lineup
 export async function updateLineup(id: string, updates: Partial<Lineup>): Promise<Lineup | null> {
+  if (!supabase) return null
+
   const { data, error } = await supabase
     .from('lineups')
     .update(updates)
@@ -78,6 +88,8 @@ export async function updateLineup(id: string, updates: Partial<Lineup>): Promis
 
 // Delete a lineup
 export async function deleteLineup(id: string): Promise<boolean> {
+  if (!supabase) return false
+
   const { error } = await supabase
     .from('lineups')
     .delete()

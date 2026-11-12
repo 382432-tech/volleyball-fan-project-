@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import Link from 'next/link'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
+import SupabaseSetupNotice from '@/components/SupabaseSetupNotice'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -62,6 +64,8 @@ export default function SignupPage() {
             Create Account
           </h1>
 
+          {!isSupabaseConfigured && <div className="mb-4"><SupabaseSetupNotice /></div>}
+
           {error && (
             <div className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 p-3 rounded-lg mb-4">
               {error}
@@ -114,7 +118,7 @@ export default function SignupPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !isSupabaseConfigured}
               className="w-full py-3 bg-[color:var(--color-court-blue)] text-white rounded-lg hover:bg-opacity-90 transition-opacity disabled:opacity-50 font-medium"
             >
               {loading ? 'Creating Account...' : 'Sign Up'}

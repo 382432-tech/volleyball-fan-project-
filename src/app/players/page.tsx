@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, useEffect, useMemo } from 'react'
 import { getPlayers } from '@/lib/supabase/queries'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 import type { Player, Position } from '@/types/database'
 import { mockPlayers } from '@/data/mockPlayers'
 
@@ -20,6 +21,12 @@ export default function PlayersPage() {
   useEffect(() => {
     const fetchPlayers = async () => {
       try {
+        if (!isSupabaseConfigured) {
+          setPlayers(mockPlayers)
+          setError('Showing sample players. Configure Supabase to load live data.')
+          return
+        }
+
         const data = await getPlayers()
         if (data.length > 0) {
           setPlayers(data)

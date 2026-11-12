@@ -1,10 +1,14 @@
 import Link from 'next/link'
 import DailyFunFact from '@/components/DailyFunFact'
+import SupabaseSetupNotice from '@/components/SupabaseSetupNotice'
 
 export default function Home() {
   return (
     <main className="flex-1 p-4 md:p-8">
       <div className="max-w-6xl mx-auto w-full">
+        <div className="mb-6">
+          <SupabaseSetupNotice />
+        </div>
         <section className="mb-8">
           <h2 className="text-xl font-semibold mb-4">Welcome to Spike Hub</h2>
           <p className="text-gray-600 dark:text-gray-300">

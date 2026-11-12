@@ -16,9 +16,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(supabase))
 
   useEffect(() => {
+    if (!supabase) {
+      return
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
@@ -34,6 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: new Error('Sign-in is unavailable until Supabase is configured.') }
+    }
+
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password
@@ -42,6 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signUp = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: new Error('Account creation is unavailable until Supabase is configured.') }
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password
@@ -50,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
+    if (!supabase) return
+
     await supabase.auth.signOut()
     setUser(null)
   }
