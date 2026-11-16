@@ -1,0 +1,1 @@
+- [Local demo authentication](local-demo-auth.md) — keep browser-only demo sessions distinct from real Supabase authentication and never persist passwords.
