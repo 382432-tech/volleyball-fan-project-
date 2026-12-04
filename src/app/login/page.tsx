@@ -12,41 +12,56 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const { user, signIn } = useAuth()
+  const { user, signIn, startDemoSession } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
     if (user) {
-      toast('Welcome back!', 'success')
-      router.push('/')
+      router.replace('/')
     }
   }, [user, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    try {
+      if (!email || !password) {
+        toast('Please enter both email and password', 'error')
+        return
+      }
 
-    if (!email || !password) {
-      toast('Please enter both email and password', 'error')
+      if (!email.includes('@')) {
+        toast('Please enter a valid email address', 'error')
+        return
+      }
+
+      const { error } = await signIn(email, password)
+      if (error) {
+        toast(error.message, 'error')
+      } else {
+        toast('Successfully signed in!', 'success')
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not sign in. Please try again.', 'error')
+    } finally {
       setLoading(false)
-      return
     }
+  }
 
-    if (!email.includes('@')) {
-      toast('Please enter a valid email address', 'error')
+  const handleDemoSignIn = async () => {
+    setLoading(true)
+    try {
+      const { error } = await startDemoSession()
+      if (error) {
+        toast(error.message, 'error')
+      } else {
+        toast('Demo session started in this browser.', 'success')
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not start the demo session.', 'error')
+    } finally {
       setLoading(false)
-      return
     }
-
-    const { error } = await signIn(email, password)
-    
-    if (error) {
-      toast(error.message, 'error')
-    } else {
-      toast('Successfully signed in!', 'success')
-      router.push('/')
-    }
-    setLoading(false)
   }
 
   return (
@@ -58,6 +73,21 @@ export default function LoginPage() {
           </h1>
 
           {!isSupabaseConfigured && <div className="mb-4"><SupabaseSetupNotice /></div>}
+          {!isSupabaseConfigured ? (
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Start a browser-only demo session to explore the app. No password or real account is needed.
+              </p>
+              <button
+                type="button"
+                onClick={handleDemoSignIn}
+                disabled={loading}
+                className="w-full py-3 bg-[color:var(--color-court-blue)] text-white rounded-lg hover:bg-opacity-90 transition-opacity disabled:opacity-50 font-medium"
+              >
+                {loading ? 'Starting Demo...' : 'Continue as Demo User'}
+              </button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium mb-1">
@@ -69,6 +99,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                autoComplete="email"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-spike-gold)]"
               />
             </div>
@@ -96,12 +127,19 @@ export default function LoginPage() {
               {loading ? 'Signing In...' : 'Sign In'}
             </button>
           </form>
+          )}
 
           <div className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-            Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-[color:var(--color-court-blue)] hover:underline">
-              Sign Up
-            </Link>
+            {isSupabaseConfigured ? (
+              <>
+                Don&apos;t have an account?{' '}
+                <Link href="/signup" className="text-[color:var(--color-court-blue)] hover:underline">
+                  Sign Up
+                </Link>
+              </>
+            ) : (
+              'Real account sign-in becomes available after Supabase is configured.'
+            )}
           </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
+  startDemoSession: () => Promise<{ error: Error | null }>
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
 }
@@ -78,6 +79,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error }
   }
 
+  const startDemoSession = async () => {
+    if (supabase) {
+      return { error: new Error('Demo sign-in is only available when Supabase is not configured.') }
+    }
+
+    const demoUser = createMockUser('demo@spikehub.local')
+    try {
+      window.localStorage.setItem(MOCK_USER_KEY, JSON.stringify(demoUser))
+    } catch {
+      // Keep the demo session in memory if storage is unavailable
+    }
+    setUser(demoUser)
+    return { error: null }
+  }
+
   const signUp = async (email: string, password: string) => {
     if (!supabase) {
       const mockUser = createMockUser(email)
@@ -113,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, startDemoSession, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   )
