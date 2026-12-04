@@ -12,6 +12,19 @@ interface AuthContextType {
   signOut: () => Promise<void>
 }
 
+const MOCK_USER_KEY = 'spike_hub_mock_user'
+
+function createMockUser(email: string): User {
+  return {
+    id: `mock-${email.toLowerCase()}`,
+    email,
+    app_metadata: {},
+    user_metadata: {},
+    aud: 'authenticated',
+    created_at: new Date().toISOString(),
+  } as User
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -20,10 +33,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) {
+      Promise.resolve().then(() => {
+        try {
+          const stored = window.localStorage.getItem(MOCK_USER_KEY)
+          if (stored) setUser(JSON.parse(stored) as User)
+        } catch {
+          // Ignore storage errors
+        }
+        setLoading(false)
+      })
       return
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
     })
@@ -39,7 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     if (!supabase) {
-      return { error: new Error('Sign-in is unavailable until Supabase is configured.') }
+      const mockUser = createMockUser(email)
+      try {
+        window.localStorage.setItem(MOCK_USER_KEY, JSON.stringify(mockUser))
+      } catch {
+        // Keep the demo session in memory if storage is unavailable
+      }
+      setUser(mockUser)
+      return { error: null }
     }
 
     const { error } = await supabase.auth.signInWithPassword({
@@ -51,7 +80,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string) => {
     if (!supabase) {
-      return { error: new Error('Account creation is unavailable until Supabase is configured.') }
+      const mockUser = createMockUser(email)
+      try {
+        window.localStorage.setItem(MOCK_USER_KEY, JSON.stringify(mockUser))
+      } catch {
+        // Keep the demo session in memory if storage is unavailable
+      }
+      setUser(mockUser)
+      return { error: null }
     }
 
     const { error } = await supabase.auth.signUp({
@@ -62,7 +98,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
-    if (!supabase) return
+    if (!supabase) {
+      try {
+        window.localStorage.removeItem(MOCK_USER_KEY)
+      } catch {
+        // Ignore storage errors
+      }
+      setUser(null)
+      return
+    }
 
     await supabase.auth.signOut()
     setUser(null)
@@ -82,3 +126,4 @@ export function useAuth() {
   }
   return context
 }
+

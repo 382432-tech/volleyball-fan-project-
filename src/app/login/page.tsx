@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
+import { toast } from '@/components/Toast'
 import Link from 'next/link'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
 import SupabaseSetupNotice from '@/components/SupabaseSetupNotice'
@@ -10,13 +11,13 @@ import SupabaseSetupNotice from '@/components/SupabaseSetupNotice'
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const { user, signIn } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
     if (user) {
+      toast('Welcome back!', 'success')
       router.push('/')
     }
   }, [user, router])
@@ -24,10 +25,15 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    setError(null)
 
     if (!email || !password) {
-      setError('Please enter both email and password')
+      toast('Please enter both email and password', 'error')
+      setLoading(false)
+      return
+    }
+
+    if (!email.includes('@')) {
+      toast('Please enter a valid email address', 'error')
       setLoading(false)
       return
     }
@@ -35,8 +41,9 @@ export default function LoginPage() {
     const { error } = await signIn(email, password)
     
     if (error) {
-      setError(error.message)
+      toast(error.message, 'error')
     } else {
+      toast('Successfully signed in!', 'success')
       router.push('/')
     }
     setLoading(false)
@@ -51,13 +58,6 @@ export default function LoginPage() {
           </h1>
 
           {!isSupabaseConfigured && <div className="mb-4"><SupabaseSetupNotice /></div>}
-
-          {error && (
-            <div className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 p-3 rounded-lg mb-4">
-              {error}
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium mb-1">
@@ -83,13 +83,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                minLength={6}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-spike-gold)]"
               />
             </div>
 
             <button
               type="submit"
-              disabled={loading || !isSupabaseConfigured}
+              disabled={loading}
               className="w-full py-3 bg-[color:var(--color-court-blue)] text-white rounded-lg hover:bg-opacity-90 transition-opacity disabled:opacity-50 font-medium"
             >
               {loading ? 'Signing In...' : 'Sign In'}
